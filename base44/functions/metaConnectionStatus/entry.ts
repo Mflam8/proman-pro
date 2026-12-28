@@ -50,10 +50,11 @@ export default async function(req) {
     try { token=secrets.get("META_WHATSAPP_TOKEN"); } catch {}
     if (!token || typeof token!=="string") return reply({ok:false,status:"credential_unavailable"},503);
 
-    const [apps,phone,route]=await Promise.all([
+    const [apps,phone,route,coexistence]=await Promise.all([
       graphGet(WABA_ID+"/subscribed_apps",token),
       graphGet(PHONE_ID+"?fields=id",token),
-      graphGet(PHONE_ID+"?fields=webhook_configuration",token)
+      graphGet(PHONE_ID+"?fields=webhook_configuration",token),
+      graphGet(PHONE_ID+"?fields=is_on_biz_app,platform_type",token)
     ]);
     const appRows=apps.ok && Array.isArray(apps.result.data)?apps.result.data:null;
     const appIds=appRows?.map(row=>String(row?.whatsapp_business_api_data?.id??row?.id??""))??[];
@@ -68,7 +69,11 @@ export default async function(req) {
     const appCallback=configuration?classify(configuration.application):"unknown";
     const effective=phoneOverride!=="unknown"&&phoneOverride!=="not_set"?phoneOverride:
       phoneOverride==="unknown"?"unknown":wabaOverride!=="not_set"?wabaOverride:appCallback;
+    const rawPlatform=coexistence.ok?coexistence.result?.platform_type:null;
+    const platform=["CLOUD_API","ON_PREMISE","NOT_APPLICABLE"].includes(rawPlatform)?rawPlatform:rawPlatform?"other":"unknown";
+    const onBizApp=coexistence.ok&&typeof coexistence.result?.is_on_biz_app==="boolean"?coexistence.result.is_on_biz_app:null;
     const result={
+      coexistence:{business_app:onBizApp,platform,confirmed:onBizApp===true&&platform==="CLOUD_API",error:coexistence.ok?null:{status:coexistence.status,code:coexistence.code}},
       callback_route:{phone:phoneOverride,account:wabaOverride,application:appCallback,effective},
       ok:apps.ok && phone.ok,
       business_access:apps.ok,
