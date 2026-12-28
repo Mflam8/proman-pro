@@ -18,7 +18,17 @@ async function graphGet(path, token) {
       return {ok:false,status:response.status,code:Number(result?.error?.code)||null,subcode:Number(result?.error?.error_subcode)||null};
     }
     return {ok:true,result};
-  } catch { return {ok:false,status:0,code:null,subcode:null}; }
+  } catch (err) {
+    const msg=String(err?.message||"").toLowerCase();
+    const reason=err?.name==="TimeoutError"||err?.name==="AbortError"||msg.includes("timeout")?"timeout":
+      msg.includes("header")||msg.includes("invalid character")?"invalid_request_header":
+      msg.includes("redirect")?"redirect":
+      msg.includes("blocked")||msg.includes("denied")||msg.includes("not allowed")||msg.includes("policy")?"network_restricted":
+      msg.includes("abortsignal")||msg.includes("not a function")?"runtime_unsupported":
+      msg.includes("fetch")||msg.includes("network")||msg.includes("dns")?"network_failure":"unknown";
+    // Only a fixed category, never the exception text or credential.
+    return {ok:false,status:0,code:null,subcode:null,reason};
+  }
 }
 
 export default async function(req) {
@@ -44,8 +54,8 @@ export default async function(req) {
       business_access:apps.ok,
       app_subscribed:subscribed,
       phone_access:phone.ok && String(phone.result?.id)===PHONE_ID,
-      subscriptions_error:apps.ok?null:{status:apps.status,code:apps.code,subcode:apps.subcode},
-      phone_error:phone.ok?null:{status:phone.status,code:phone.code,subcode:phone.subcode}
+      subscriptions_error:apps.ok?null:{status:apps.status,code:apps.code,subcode:apps.subcode,reason:apps.reason??null},
+      phone_error:phone.ok?null:{status:phone.status,code:phone.code,subcode:phone.subcode,reason:phone.reason??null}
     };
     console.info("Meta direct connection check",JSON.stringify(result));
     return reply(result);
