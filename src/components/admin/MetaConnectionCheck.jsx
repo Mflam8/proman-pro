@@ -3,6 +3,7 @@ import {base44} from "@/api/base44Client";
 import {Button} from "@/components/ui/button";
 import {Card,CardContent} from "@/components/ui/card";
 import {ShieldCheck, Loader2, RefreshCw} from "lucide-react";
+import MetaOwnerTest from "./MetaOwnerTest";
 
 const labels = {true:"Confirmado",false:"Pendiente",null:"No confirmado"};
 export default function MetaConnectionCheck(){
@@ -26,5 +27,6 @@ export default function MetaConnectionCheck(){
       {[["Cuenta comercial",result.business_access],["App suscrita",result.app_subscribed],["Número de PROMAN",result.phone_access]].map(([name,state])=><div key={name} className="rounded-md border border-border p-3"><div className="text-xs text-muted-foreground">{name}</div><div className="text-sm font-semibold mt-1">{labels[String(state)]||"No confirmado"}</div></div>)}
       {(result.subscriptions_error||result.phone_error)&&<p className="text-sm text-muted-foreground sm:col-span-3">Meta respondió con un error de acceso. Código: {result.subscriptions_error?.code??result.phone_error?.code??"No disponible"}. No se cambiaron configuraciones.</p>}
     </div>}
+    <MetaOwnerTest />
   </CardContent></Card>;
 }
