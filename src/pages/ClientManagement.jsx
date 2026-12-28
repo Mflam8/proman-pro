@@ -125,6 +125,21 @@ export default function ClientManagement() {
     initialData: {}
   });
 
+  // Entrada desde el historial de facturas: usar exactamente el trabajo vinculado.
+  useEffect(() => {
+    if (!hasManagementAccess) return;
+    const id = new URLSearchParams(window.location.search).get("facturaTrabajo");
+    if (!id) return;
+    const job = allInquiries.find((entry) => entry.id === id);
+    if (job) {
+      setMainTab("trabajos");
+      setSelectedInquiry(job);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("facturaTrabajo");
+      navigate(url.pathname + url.search, { replace: true });
+    }
+  }, [allInquiries, hasManagementAccess, navigate]);
+
   const updateInquiry = useMutation({
     mutationFn: ({ id, data }) => base44.entities.ClientInquiry.update(id, data),
     onSuccess: async (result, variables) => {
