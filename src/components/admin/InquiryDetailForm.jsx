@@ -140,8 +140,15 @@ export default function InquiryDetailForm({
       const paymentData = { ...data, recorded_by: currentUser.email, inquiry_id: inquiry.id };
       const payment = await base44.entities.Payment.create(paymentData);
       
-      const allPayments = await base44.entities.Payment.filter({ inquiry_id: inquiry.id });
-      const totalPaid = allPayments.reduce((sum, p) => sum + (p.amount_paid || 0), 0) + data.amount_paid;
+      const allPayments = unwrapRecords(await base44.entities.Payment.filter({ inquiry_id: inquiry.id }));
+      // El pago recién creado normalmente ya aparece en la consulta. No sumarlo dos veces.
+      const seenIds = new Set();
+      const recorded = allPayments.reduce((sum, p) => {
+        if (p.id && seenIds.has(p.id)) return sum;
+        if (p.id) seenIds.add(p.id);
+        return sum + (Number(p.amount_paid) || 0);
+      }, 0);
+      const totalPaid = recorded + (payment?.id && seenIds.has(payment.id) ? 0 : Number(data.amount_paid) || 0);
       const finalAmount = formData.final_amount || formData.quote_amount || 0;
       
       let newPaymentStatus = 'pendiente';
