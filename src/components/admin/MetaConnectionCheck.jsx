@@ -24,7 +24,8 @@ export default function MetaConnectionCheck(){
     </div>
     {error&&<div role="alert" className="text-sm rounded-md border border-destructive/40 p-3 text-destructive">{error}</div>}
     {result&&<div aria-live="polite" className="grid gap-2 sm:grid-cols-3">
-      {[["Cuenta comercial",result.business_access],["App suscrita",result.app_subscribed],["Número de PROMAN",result.phone_access]].map(([name,state])=><div key={name} className="rounded-md border border-border p-3"><div className="text-xs text-muted-foreground">{name}</div><div className="text-sm font-semibold mt-1">{labels[String(state)]||"No confirmado"}</div></div>)}
+      {[["Cuenta comercial",result.business_access],["App suscrita",result.app_subscribed],["Número identificado en Meta",result.phone_access]].map(([name,state])=><div key={name} className="rounded-md border border-border p-3"><div className="text-xs text-muted-foreground">{name}</div><div className="text-sm font-semibold mt-1">{labels[String(state)]||"No confirmado"}</div></div>)}
+      {result.coexistence&&<div className="rounded-md border border-border p-3 sm:col-span-3"><div className="text-xs text-muted-foreground">WhatsApp del celular + API (coexistencia)</div><div className="text-sm font-semibold mt-1">{result.coexistence.confirmed?"Confirmado por Meta (falta probar mensajes)":result.coexistence.error||result.coexistence.platform==="unknown"||result.coexistence.business_app===null?"Meta no confirmó el estado":"No confirmado como activo en ambas plataformas"}</div></div>}
       {(result.subscriptions_error||result.phone_error)&&<p className="text-sm text-muted-foreground sm:col-span-3">Meta respondió con un error de acceso. Código: {result.subscriptions_error?.code??result.phone_error?.code??"No disponible"}. No se cambiaron configuraciones.</p>}
     </div>}
     <MetaOwnerTest />
