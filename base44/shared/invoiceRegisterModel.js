@@ -30,7 +30,7 @@ export function makeSnapshot(inquiryRaw,customerRaw,date,days,rawItems=[]){
    const d=[x.descripcion,x.descripcion_detallada].filter(Boolean).join('\n').trim();
    if(!d||d.length>2000)throw new Error('Un concepto no tiene descripción válida. Corregilo en el trabajo.');
    return {description:d,quantity,unit_price_cents:price,amount_cents:amount??expected};
- }):[{description,quantity:1,unit_price_cents:total,amount_cents:total}];
+ }):[{description,quantity:1,unit_price_cents:taxKnown?sub:total,amount_cents:taxKnown?sub:total}];
  const sum=line_items.reduce((a,x)=>a+x.amount_cents,0);
  if(sum!==total&&(!taxKnown||sum!==sub))throw new Error('Los renglones no coinciden con el monto final. Revisá la cotización y el total del trabajo.');
  return {line_items,inquiry_id:i.id,customer_id:String(i.customer_id||''),invoice_number:'FC-'+i.id.toUpperCase(),client_name:clientName.slice(0,240),description,invoice_date:date,due_date:shiftDate(date,days),credit_days:days,tax_known:taxKnown,...(taxKnown?{subtotal_cents:sub,tax_cents:tax}:{}),total_cents:total,document_type:'factura_comercial_interna'};
