@@ -1,0 +1,68 @@
+{
+  "name": "MetaDirectInboundEvent",
+  "type": "object",
+  "description": "Bandeja aislada de eventos verificados de Meta. Sin automatizaciones de clientes, servicios, pagos ni IA.",
+  "properties": {
+    "event_key": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "incoming",
+        "status",
+        "echo"
+      ]
+    },
+    "account_id": {
+      "type": "string"
+    },
+    "phone_id": {
+      "type": "string"
+    },
+    "provider_message_id": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object"
+    },
+    "contact": {
+      "type": "object"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "event_key",
+    "kind",
+    "account_id",
+    "phone_id",
+    "provider_message_id",
+    "data",
+    "received_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
