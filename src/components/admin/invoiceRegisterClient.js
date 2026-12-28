@@ -53,12 +53,14 @@ export async function invoiceCall(action,params={}){
 export async function findLegacyWorks(issuedWorkIds=[]){
  const user=await base44.auth.me();
  if(user?.role!=='admin')throw new Error('Solo Gerencia tiene acceso a facturas.');
- const [jobsRaw,docsRaw]=await Promise.all([
+ const [amountJobs,paidJobs,docsRaw]=await Promise.all([
   allPages(base44.entities.ClientInquiry,{final_amount:{$gt:0}},'-created_date',5000),
+  allPages(base44.entities.ClientInquiry,{payment_status:'pagado'},'-created_date',5000),
   allPages(base44.entities.FacturaComercialEmitida,{},'-invoice_date',2000)
  ]);
  const issued=new Set([...issuedWorkIds,...docsRaw.map(r=>unwrap(r)?.inquiry_id)]);
- const jobs=jobsRaw.map(unwrap).filter(j=>j?.id&&!issued.has(j.id));
+ const unique=new Map([...amountJobs,...paidJobs].map(unwrap).filter(j=>j?.id).map(j=>[j.id,j]));
+ const jobs=[...unique.values()].filter(j=>!issued.has(j.id));
  const names=new Map(),payments=new Map(),seen=new Set();
  const customerIds=[...new Set(jobs.map(j=>j.customer_id).filter(Boolean))];
  for(let i=0;i<customerIds.length;i+=40){
@@ -79,7 +81,7 @@ export async function findLegacyWorks(issuedWorkIds=[]){
  }
  return jobs.map(j=>{
   const p=payments.get(j.id)||{paid:0,invalid:false,types:new Set()};
-  return {id:j.id,reference:j.id.slice(0,8).toUpperCase(),client:names.get(j.customer_id)||j.client_name||'Cliente por confirmar',description:String(j.service_type||j.work_notes_done||j.message||'Servicio PROMAN').slice(0,160),date:String(j.created_date||'').slice(0,10),total:Math.round(Number(j.final_amount)*100),paid:p.invalid?null:p.paid,workStatus:j.work_status||j.status||'',documented:j.estado_facturacion==='facturado'||p.types.size>0,cancelled:['cancelado','perdido'].includes(j.status)||j.work_status==='cancelado'};
+  return {id:j.id,reference:j.id.slice(0,8).toUpperCase(),client:names.get(j.customer_id)||j.client_name||'Cliente por confirmar',description:String(j.service_type||j.work_notes_done||j.message||'Servicio PROMAN').slice(0,160),date:String(j.created_date||'').slice(0,10),total:Number(j.final_amount)>0?Math.round(Number(j.final_amount)*100):null,markedPaid:j.payment_status==='pagado',paid:p.invalid?null:p.paid,workStatus:j.work_status||j.status||'',documented:j.estado_facturacion==='facturado'||p.types.size>0,cancelled:['cancelado','perdido'].includes(j.status)||j.work_status==='cancelado'};
  });
 }
 export const money=(cents)=>cents===null||cents===undefined?'No desglosado':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
