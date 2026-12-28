@@ -14,6 +14,16 @@ export default function GenerateInvoiceButton({ inquiry }) {
   const queryClient = useQueryClient();
 
   const handleGenerate = async () => {
+    try {
+      const currentUser = await base44.auth.me();
+      if (currentUser?.role === 'admin') {
+        window.location.assign('/Facturas?trabajo=' + encodeURIComponent(inquiry.id) + '&fecha=' + encodeURIComponent(invoiceDate));
+        return;
+      }
+    } catch {
+      setError('No se pudo verificar tu acceso. Volvé a iniciar sesión.');
+      return;
+    }
     setIsGenerating(true);
     setError(null);
     const previewWindow = window.open('', '_blank');
