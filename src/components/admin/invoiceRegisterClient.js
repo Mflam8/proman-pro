@@ -81,7 +81,7 @@ export async function findLegacyWorks(issuedWorkIds=[]){
  }
  return jobs.map(j=>{
   const p=payments.get(j.id)||{paid:0,invalid:false,types:new Set()};
-  return {id:j.id,reference:j.id.slice(0,8).toUpperCase(),client:names.get(j.customer_id)||j.client_name||'Cliente por confirmar',description:String(j.service_type||j.work_notes_done||j.message||'Servicio PROMAN').slice(0,160),date:String(j.created_date||'').slice(0,10),total:Number(j.final_amount)>0?Math.round(Number(j.final_amount)*100):null,markedPaid:j.payment_status==='pagado',paid:p.invalid?null:p.paid,workStatus:j.work_status||j.status||'',documented:j.estado_facturacion==='facturado'||p.types.size>0,cancelled:['cancelado','perdido'].includes(j.status)||j.work_status==='cancelado'};
+  return {id:j.id,reference:j.id.slice(0,8).toUpperCase(),client:names.get(j.customer_id)||j.client_name||'Cliente por confirmar',description:String(j.service_type||j.work_notes_done||j.message||'Servicio PROMAN').slice(0,160),date:String(j.created_date||'').slice(0,10),total:Number(j.final_amount)>0?Math.round(Number(j.final_amount)*100):null,markedPaid:j.payment_status==='pagado',paymentState:j.payment_status||'sin_dato',paid:p.invalid?null:p.paid,workStatus:j.work_status||j.status||'',documented:j.estado_facturacion==='facturado'||p.types.size>0,cancelled:['cancelado','perdido'].includes(j.status)||j.work_status==='cancelado'};
  });
 }
 export const money=(cents)=>cents===null||cents===undefined?'No desglosado':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
