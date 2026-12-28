@@ -28,7 +28,8 @@ function LayoutContent({ children }) {
     createPageUrl("EmployeeDashboard"),
     createPageUrl("CorporateScheduling"),
     createPageUrl("AutomationsControl"),
-    createPageUrl("WhatsAppSetup")
+    createPageUrl("WhatsAppSetup"),
+    "/Facturas"
   ];
   const isManagementPage = managementPrefixes.some((path) => location.pathname.startsWith(path));
 
@@ -94,6 +95,7 @@ function LayoutContent({ children }) {
         icon: MessageCircle
       });
       if (isAdmin) {
+        navigation.push({ name: "Facturas", href: "/Facturas", icon: Briefcase });
         navigation.push({
           name: "Errores",
           href: "/ErrorCenter",
