@@ -50,14 +50,26 @@ export default async function(req) {
     try { token=secrets.get("META_WHATSAPP_TOKEN"); } catch {}
     if (!token || typeof token!=="string") return reply({ok:false,status:"credential_unavailable"},503);
 
-    const [apps,phone]=await Promise.all([
+    const [apps,phone,route]=await Promise.all([
       graphGet(WABA_ID+"/subscribed_apps",token),
-      graphGet(PHONE_ID+"?fields=id",token)
+      graphGet(PHONE_ID+"?fields=id",token),
+      graphGet(PHONE_ID+"?fields=webhook_configuration",token)
     ]);
     const appRows=apps.ok && Array.isArray(apps.result.data)?apps.result.data:null;
     const appIds=appRows?.map(row=>String(row?.whatsapp_business_api_data?.id??row?.id??""))??[];
     const subscribed=appRows===null?null:appIds.includes(APP_ID)?true:apps.result?.paging?.next||appIds.some(id=>!id)?null:false;
+    const subscription=appRows?.find(row=>String(row?.whatsapp_business_api_data?.id??row?.id??"")===APP_ID);
+    const configuration=route.ok?route.result.webhook_configuration:null;
+    const direct="https://proman.services/functions/metaWebhookDirect";
+    const old="https://swift-jasmine-107498.hostingersite.com/webhook/proman/meta-whatsapp-events";
+    const classify=(value)=>!value?"not_set":value===direct?"base44":value===old?"old_hostinger":"other";
+    const wabaOverride=classify(subscription?.override_callback_uri||configuration?.whatsapp_business_account);
+    const phoneOverride=configuration?classify(configuration.phone_number):"unknown";
+    const appCallback=configuration?classify(configuration.application):"unknown";
+    const effective=phoneOverride!=="unknown"&&phoneOverride!=="not_set"?phoneOverride:
+      phoneOverride==="unknown"?"unknown":wabaOverride!=="not_set"?wabaOverride:appCallback;
     const result={
+      callback_route:{phone:phoneOverride,account:wabaOverride,application:appCallback,effective},
       ok:apps.ok && phone.ok,
       business_access:apps.ok,
       app_subscribed:subscribed,
