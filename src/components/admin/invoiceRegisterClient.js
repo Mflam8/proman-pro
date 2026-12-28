@@ -14,7 +14,7 @@ async function allPages(entity,query,sort,max){
  }while(cursor);
  return rows;
 }
-const unwrap=r=>r?.data?{...r.data,id:r.id}:r;
+const unwrap=r=>r?.data?{...r.data,id:r.id,created_date:r.created_date||r.data.created_date}:r;
 async function readHistory(){
  const user=await base44.auth.me();
  if(user?.role!=='admin')throw new Error('Solo Gerencia tiene acceso a facturas.');
