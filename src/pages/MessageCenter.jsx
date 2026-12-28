@@ -159,14 +159,14 @@ export default function MessageCenter() {
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-[120rem] mx-auto space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold">Centro de Mensajes</h1>
             <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
               <MessageCircle className="w-4 h-4" />Aquí puedes ver también conversaciones de WhatsApp antes de que exista un trabajo.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => exportCSV(filteredMessages, msgHeaders, `mensajes_${Date.now()}.csv`)} className="gap-2">
               <Download className="w-4 h-4"/> Exportar CSV
             </Button>
