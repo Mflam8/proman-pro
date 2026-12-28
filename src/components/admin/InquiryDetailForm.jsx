@@ -148,7 +148,7 @@ export default function InquiryDetailForm({
         if (p.id) seenIds.add(p.id);
         return sum + (Number(p.amount_paid) || 0);
       }, 0);
-      const totalPaid = recorded + (payment?.id && seenIds.has(payment.id) ? 0 : Number(data.amount_paid) || 0);
+      const totalPaid = recorded + (payment?.id && !seenIds.has(payment.id) ? Number(data.amount_paid) || 0 : 0);
       const finalAmount = formData.final_amount || formData.quote_amount || 0;
       
       let newPaymentStatus = 'pendiente';
