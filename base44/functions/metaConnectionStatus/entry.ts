@@ -11,8 +11,15 @@ async function graphGet(path, token) {
   try {
     const response = await fetch(GRAPH + path,{
       method:"GET",headers:{Authorization:"Bearer "+token},
-      signal:AbortSignal.timeout(10000),redirect:"error"
+      signal:AbortSignal.timeout(10000),redirect:"manual"
     });
+    if (response.status>=300 && response.status<400) {
+      // Never forward Authorization to a redirected destination.
+      const location=response.headers.get("location");
+      let destination="unspecified";
+      try { destination=new URL(location,GRAPH).hostname==="graph.facebook.com"?"graph_same_host":"other_host"; } catch {}
+      return {ok:false,status:response.status,code:null,subcode:null,reason:"redirect_"+destination};
+    }
     const result = await response.json().catch(()=>null);
     if (!response.ok || !result || result.error) {
       return {ok:false,status:response.status,code:Number(result?.error?.code)||null,subcode:Number(result?.error?.error_subcode)||null};
@@ -22,6 +29,7 @@ async function graphGet(path, token) {
     const msg=String(err?.message||"").toLowerCase();
     const reason=err?.name==="TimeoutError"||err?.name==="AbortError"||msg.includes("timeout")?"timeout":
       msg.includes("header")||msg.includes("invalid character")?"invalid_request_header":
+      msg.includes("redirect")&&(msg.includes("not supported")||msg.includes("unsupported")||msg.includes("not implemented")||msg.includes("only"))?"redirect_mode_unsupported":
       msg.includes("redirect")?"redirect":
       msg.includes("blocked")||msg.includes("denied")||msg.includes("not allowed")||msg.includes("policy")?"network_restricted":
       msg.includes("abortsignal")||msg.includes("not a function")?"runtime_unsupported":
