@@ -20,7 +20,7 @@ export function makeSnapshot(inquiryRaw,customerRaw,date,days,rawItems=[]){
  const selected=items.filter(x=>x.opcion_seleccionada===true);
  const options=new Set(items.map(x=>x.opcion_numero||1));
  if(!selected.length&&options.size>1)throw new Error('Hay varias opciones de cotización. Seleccioná la aprobada en el trabajo antes de emitir.');
- const billed=selected.length?selected:items;
+ const billed=(selected.length?selected:items).slice().sort((a,b)=>Number(a.opcion_numero||1)-Number(b.opcion_numero||1)||Number(a.orden||0)-Number(b.orden||0)||String(a.id).localeCompare(String(b.id)));
  if(billed.length>50)throw new Error('Hay demasiados renglones para emitir en esta versión. Revisá el trabajo.');
  const line_items=billed.length?billed.map(x=>{
    const quantity=Number(x.cantidad),price=asCents(x.precio_unitario);
