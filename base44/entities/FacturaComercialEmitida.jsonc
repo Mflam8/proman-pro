@@ -1,0 +1,115 @@
+{
+  "name": "FacturaComercialEmitida",
+  "type": "object",
+  "properties": {
+    "inquiry_id": {
+      "type": "string",
+      "description": "Trabajo original; una factura comercial can\u00f3nica por trabajo."
+    },
+    "customer_id": {
+      "type": "string"
+    },
+    "invoice_number": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "invoice_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "credit_days": {
+      "type": "integer",
+      "enum": [
+        0,
+        15,
+        30,
+        60
+      ]
+    },
+    "subtotal_cents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tax_cents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tax_known": {
+      "type": "boolean"
+    },
+    "total_cents": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pdf_file_uri": {
+      "type": "string",
+      "description": "URI privada; no URL p\u00fablica."
+    },
+    "pdf_sha256": {
+      "type": "string"
+    },
+    "snapshot_hash": {
+      "type": "string"
+    },
+    "issued_by_id": {
+      "type": "string"
+    },
+    "issued_by_email": {
+      "type": "string"
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "factura_comercial_interna"
+      ]
+    }
+  },
+  "required": [
+    "inquiry_id",
+    "invoice_number",
+    "client_name",
+    "description",
+    "invoice_date",
+    "due_date",
+    "credit_days",
+    "tax_known",
+    "total_cents",
+    "pdf_file_uri",
+    "pdf_sha256",
+    "snapshot_hash",
+    "issued_by_id",
+    "issued_at",
+    "document_type"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "collaborator_role": "editor"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "collaborator_role": "editor"
+      }
+    },
+    "delete": false
+  }
+}
