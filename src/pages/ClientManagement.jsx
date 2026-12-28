@@ -130,14 +130,27 @@ export default function ClientManagement() {
     if (!hasManagementAccess) return;
     const id = new URLSearchParams(window.location.search).get("facturaTrabajo");
     if (!id) return;
-    const job = allInquiries.find((entry) => entry.id === id);
-    if (job) {
+    let cancelled = false;
+    const openJob = (job) => {
+      if (cancelled) return;
       setMainTab("trabajos");
       setSelectedInquiry(job);
       const url = new URL(window.location.href);
       url.searchParams.delete("facturaTrabajo");
       navigate(url.pathname + url.search, { replace: true });
-    }
+    };
+    const job = allInquiries.find((entry) => entry.id === id);
+    if (job) openJob(job);
+    else base44.entities.ClientInquiry.get(id)
+      .then((raw) => {
+        if (!raw?.id) throw new Error("Trabajo no encontrado");
+        const item = raw.data ? { ...raw, ...raw.data } : raw;
+        openJob(normalizeInquiryData(item));
+      })
+      .catch(() => {
+        if (!cancelled) alert("No se pudo abrir el trabajo de esta factura. Revisá que todavía exista y que tengas acceso.");
+      });
+    return () => { cancelled = true; };
   }, [allInquiries, hasManagementAccess, navigate]);
 
   const updateInquiry = useMutation({
