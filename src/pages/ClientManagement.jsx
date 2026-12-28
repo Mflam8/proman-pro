@@ -327,14 +327,15 @@ export default function ClientManagement() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="gradient-navy-yellow text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row gap-4 justify-between sm:items-center">
           <div>
             <h1 className="text-3xl md:text-4xl font-bold mb-2">Portal de Gestión</h1>
             <p className="text-gray-200">
               {isAdmin ? 'Administra trabajos, clientes y empleados' : 'Gestiona trabajos y clientes'}
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
+            {isAdmin && <Button onClick={()=>navigate("/Facturas")} className="bg-white text-proman-navy hover:bg-gray-100 min-h-11"><FileText className="w-4 h-4 mr-2"/> Buscar facturas</Button>}
             {(isAdmin || isSupervisor) && (
               <a href={base44.agents.getWhatsAppConnectURL('gestionBot')} target="_blank" rel="noopener noreferrer">
                 <Button className="bg-green-500 hover:bg-green-600 text-white">
@@ -423,6 +424,7 @@ export default function ClientManagement() {
                         <span className="text-lg">💰</span>
                         <span>Gestión de Pagos</span>
                       </button>
+                      <button onClick={()=>navigate("/Facturas")} className="w-full text-left px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 flex items-center gap-3"><FileText className="w-5 h-5"/><span>Facturas</span></button>
                       <button
                         onClick={() => setMainTab("inventario")}
                         className={`w-full text-left px-4 py-3 rounded-lg font-medium transition-colors flex items-center gap-3 ${
