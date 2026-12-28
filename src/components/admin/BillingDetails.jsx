@@ -223,6 +223,18 @@ export default function BillingDetails({ inquiryId, canEdit = true, inquiry = nu
 
   const handleGenerateInvoice = async () => {
     if (!inquiry) return;
+    // Gerencia emite y conserva el documento desde el registro nuevo.
+    // Mantener el flujo anterior de supervisores hasta confirmar sus permisos.
+    try {
+      const currentUser = await base44.auth.me();
+      if (currentUser?.role === 'admin') {
+        window.location.assign('/Facturas?trabajo=' + encodeURIComponent(inquiry.id) + '&fecha=' + encodeURIComponent(selectedDate));
+        return;
+      }
+    } catch {
+      alert('No se pudo verificar tu acceso. Volvé a iniciar sesión.');
+      return;
+    }
     setIsGeneratingInvoice(true);
     const previewWindow = window.open('', '_blank');
     
