@@ -9,6 +9,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import MessageCenter from './pages/MessageCenter';
 import ErrorCenter from './pages/ErrorCenter';
 import FacturasPreview from './pages/FacturasPreview';
+import Facturas from './pages/Facturas';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -49,13 +50,14 @@ const AuthenticatedApp = () => {
     <LayoutWrapper currentPageName={mainPageKey}>
       <Routes>
         <Route path="/" element={<MainPage />} />
-        {Object.entries(Pages).filter(([path]) => path !== 'FacturasPreview').map(([path, Page]) => (
+        {Object.entries(Pages).filter(([path]) => !['FacturasPreview','Facturas'].includes(path)).map(([path, Page]) => (
           <Route key={path} path={`/${path}`} element={<Page />} />
         ))}
         {/* Explicit new routes */}
         <Route path="/MessageCenter" element={<MessageCenter />} />
         <Route path="/ErrorCenter" element={<ErrorCenter />} />
         <Route path="/FacturasPreview" element={<FacturasPreview />} />
+        <Route path="/Facturas" element={<Facturas />} />
         <Route path="*" element={<PageNotFound />} />
       </Routes>
     </LayoutWrapper>
