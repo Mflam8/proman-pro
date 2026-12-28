@@ -75,6 +75,32 @@
       "enum": [
         "factura_comercial_interna"
       ]
+    },
+    "line_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_price_cents": {
+            "type": "integer"
+          },
+          "amount_cents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price_cents",
+          "amount_cents"
+        ]
+      }
     }
   },
   "required": [
@@ -92,7 +118,8 @@
     "snapshot_hash",
     "issued_by_id",
     "issued_at",
-    "document_type"
+    "document_type",
+    "line_items"
   ],
   "rls": {
     "read": {
