@@ -12,6 +12,7 @@ import { Download, FileText, Search, Filter, Eye, Image as ImageIcon, PlayCircle
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import WhatsAppSimulatorPanel from "@/components/admin/WhatsAppSimulatorPanel";
+import MetaConnectionCheck from "@/components/admin/MetaConnectionCheck";
 
 function RawJsonDialog({ open, onOpenChange, title, jsonString }) {
   let pretty = "";
@@ -175,6 +176,7 @@ export default function MessageCenter() {
           </div>
         </div>
 
+        <MetaConnectionCheck />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="messages">Mensajes</TabsTrigger>
