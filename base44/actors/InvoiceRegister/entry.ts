@@ -20,6 +20,7 @@ export default class InvoiceRegister extends Actor {
    if(found.length>1)throw new ActorError(409,'Hay documentos duplicados. Requiere conciliación.');
    if(found.length===1)return {invoice:unwrap(found[0]),alreadyIssued:true};
    const state=await this.storage.get('invoice-write');
+   if(state?.stage==='issued')throw new ActorError(409,'El documento registrado no está disponible. Requiere conciliación; no se creará otro.');
    if(state?.stage==='creating')throw new ActorError(409,'El guardado anterior aún no se puede confirmar. Revisá el historial antes de volver a emitir.');
    const snapshot=await snapshotFromWork(db,inquiryId,date,days);
    const hash=await snapshotHash(snapshot);
