@@ -16,6 +16,7 @@ export default async function(req) {
       if (!appSecretReady) console.warn('Meta direct: app credential configuration invalid');
       if (!verifyTokenReady) console.warn('Meta direct: verification credential configuration invalid');
     }
+    if (!appSecretReady || !verifyTokenReady) return new Response('Unavailable',{status:503,headers:{'cache-control':'no-store'}});
     return await receiveMetaWebhook(req,{
       appSecret,
       verifyToken,
