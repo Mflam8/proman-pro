@@ -19,16 +19,21 @@ async function validateMeta(token){
 }
 export default async function(req){
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
+ let phase="auth";
  try{
  const b=createClientFromRequest(req),u=await b.auth.me().catch(()=>null);
  if(!u)return reply({error:"Sign in required"},401);
  if(u.role!=="admin"||String(u.email||"").toLowerCase()!=="mayaflamenco89@gmail.com")return reply({error:"Owner only"},403);
  const input=await req.json().catch(()=>({})); const action=input.action??"load";
  if(!["load","configure","send"].includes(action))return reply({error:"Invalid action"},400);
+ phase="secret";
  const token=secrets.get("META_TEST_WHATSAPP_TOKEN");
  if(!token)return reply({error:"Test credential unavailable"},503);
+ phase="actor_handle";
  const room=b.asServiceRole.actors.MetaTemplateReviewLock("review-20261229-v1");
+ phase="meta_lookup";
  const meta=await validateMeta(token).catch(()=>({ready:false,reason:"network"}));
+ phase="actor_state";
  if(action==="load"){const state=await room.state({});return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta,...state,recipientSuffix:"0396"});}
  if(!meta.ready)return reply({error:"Meta test template or number unavailable",meta},409);
  if(action==="configure"){
@@ -48,5 +53,5 @@ export default async function(req){
  }catch{result={state:"unknown"};}
  const saved=await room.finish({orderId:order.id,...result});
  return reply({state:result.state,attempt:saved.attempt,recipientSuffix:"0396"});
- }catch{return reply({error:"No se pudo confirmar la operación. No repita el envío sin consultar el estado."},503);}
+ }catch(e){console.warn("meta_demo_phase",phase,String(e?.name??"error"),Number(e?.status)||null,String(e?.message??"").replace(/EAA[A-Za-z0-9_-]{15,}/g,"[redacted]").slice(0,240));return reply({error:"No se pudo confirmar la operación. No repita el envío sin consultar el estado.",phase},503);}
 }
