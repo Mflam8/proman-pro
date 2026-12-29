@@ -5,7 +5,7 @@ const PHONE_ID="872867349240088", WABA_ID="774837762225805", RECIPIENT="50372000
 const GRAPH="https://graph.facebook.com/v24.0/";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"cache-control":"no-store"}});
 async function getGraph(path,token){
- const res=await fetch(GRAPH+path,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(10000)});
+ const res=await fetch(GRAPH+path,{headers:{Authorization:"Bearer "+token},redirect:"manual",signal:AbortSignal.timeout(10000)});
  const data=await res.json().catch(()=>null);if(!res.ok||!data||data.error)return {ok:false,code:Number(data?.error?.code)||null,status:res.status};
  return {ok:true,data};
 }
@@ -44,7 +44,7 @@ export default async function(req){
  const createdAt=new Date().toISOString();
  let result;
  try{
-  const res=await fetch(GRAPH+PHONE_ID+"/messages",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},redirect:"error",signal:AbortSignal.timeout(12000),
+  const res=await fetch(GRAPH+PHONE_ID+"/messages",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},redirect:"manual",signal:AbortSignal.timeout(12000),
  body:JSON.stringify({messaging_product:"whatsapp",to:RECIPIENT,type:"template",template:{name:TEMPLATE.name,language:{code:TEMPLATE.language},components:[{type:"body",parameters:parameters(order)}]}})});
   const d=await res.json().catch(()=>null),id=d?.messages?.[0]?.id;
   result=res.ok&&typeof id==="string"?{state:"accepted",providerId:id}:d?.error?{state:"rejected",code:d.error.code}:{state:"unknown"};
