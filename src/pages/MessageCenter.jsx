@@ -13,6 +13,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import WhatsAppSimulatorPanel from "@/components/admin/WhatsAppSimulatorPanel";
 import MetaConnectionCheck from "@/components/admin/MetaConnectionCheck";
+import ConversationInbox from "@/components/admin/ConversationInbox";
 
 function RawJsonDialog({ open, onOpenChange, title, jsonString }) {
   let pretty = "";
@@ -39,7 +40,7 @@ function MediaBadge({ msg }) {
 }
 
 export default function MessageCenter() {
-  const [tab, setTab] = useState("messages");
+  const [tab, setTab] = useState("followup");
   // Filtros comunes (mensajes)
   const [q, setQ] = useState("");
   const [direction, setDirection] = useState("all");
@@ -56,7 +57,7 @@ export default function MessageCenter() {
   const [rawContent, setRawContent] = useState("");
 
   // Mensajes (BitacoraWhatsApp)
-  const { data: messages = [], isLoading: loadingMsgs, refetch } = useQuery({
+  const { data: messages = [], isLoading: loadingMsgs, isError: messagesError, refetch } = useQuery({
     queryKey: ['messageCenter','messages'],
     queryFn: async () => {
       // Traer los más recientes primero
@@ -163,7 +164,7 @@ export default function MessageCenter() {
           <div className="min-w-0">
             <h1 className="text-2xl font-bold">Centro de Mensajes</h1>
             <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
-              <MessageCircle className="w-4 h-4" />Aquí puedes ver también conversaciones de WhatsApp antes de que exista un trabajo.
+              <MessageCircle className="w-4 h-4" />Organizá la atención, confirmación de servicios e historial de WhatsApp.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -176,14 +177,17 @@ export default function MessageCenter() {
           </div>
         </div>
 
-        <MetaConnectionCheck />
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
-            <TabsTrigger value="messages">Mensajes</TabsTrigger>
-            <TabsTrigger value="events">Webhook Events</TabsTrigger>
+          <TabsList className="flex flex-wrap h-auto justify-start gap-1">
+            <TabsTrigger value="followup">Seguimiento de servicios</TabsTrigger>
+            <TabsTrigger value="conversations">Conversaciones</TabsTrigger>
+            <TabsTrigger value="messages">Bitácora</TabsTrigger>
+            <TabsTrigger value="events">Eventos técnicos</TabsTrigger>
             <TabsTrigger value="receipts">Recepciones</TabsTrigger>
             <TabsTrigger value="simulator">Simulador</TabsTrigger>
           </TabsList>
+          <TabsContent value="followup" className="mt-4"><MetaConnectionCheck /></TabsContent>
+          <TabsContent value="conversations" className="mt-4"><ConversationInbox messages={messages} loading={loadingMsgs} error={messagesError}/></TabsContent>
 
           <TabsContent value="messages" className="mt-4">
             <Card>
