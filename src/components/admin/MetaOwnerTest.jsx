@@ -10,12 +10,12 @@ const readLocal=()=>JSON.parse(localStorage.getItem(storageKey)||"{}");
 const writeLocal=(state)=>localStorage.setItem(storageKey,JSON.stringify(state));
 const messageFor={accepted:"Meta aceptó el mensaje. Verificá la recepción en WhatsApp.",rejected:"Meta rechazó el envío. No volver a intentar automáticamente.",unknown:"Resultado incierto. No se repetirá el envío.",processing:"Envío en proceso o sin confirmación. No repetir."};
 export default function MetaOwnerTest(){
- const [allowed,setAllowed]=useState(false),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[template,setTemplate]=useState(""),[trigger,setTrigger]=useState(""),[human,setHuman]=useState(false),[selected,setSelected]=useState(""),[confirm,setConfirm]=useState(false);
- const load=async()=>{setBusy(true);setError("");try{const d=await call("load"),local=readLocal();setData({...d,...local});setTemplate(local.config?.templateName||"");setTrigger(local.config?.trigger||"");setHuman(local.config?.mode==="manual");}catch(e){setError("No se pudo consultar el entorno de prueba (HTTP "+(e?.response?.status||"sin respuesta")+"). No se envió nada.");}finally{setBusy(false);}};
+ const [allowed,setAllowed]=useState(false),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[template,setTemplate]=useState(""),[trigger,setTrigger]=useState(""),[selected,setSelected]=useState(""),[confirm,setConfirm]=useState(false);
+ const load=async()=>{setBusy(true);setError("");try{const d=await call("load"),local=readLocal();setData({...d,...local});setTemplate(local.config?.templateName||"");setTrigger(local.config?.trigger||"");}catch(e){setError("No se pudo consultar el entorno de prueba (HTTP "+(e?.response?.status||"sin respuesta")+"). No se envió nada.");}finally{setBusy(false);}};
  useEffect(()=>{let alive=true;base44.auth.me().then(me=>{if(alive&&me?.role==="admin"&&String(me.email||"").toLowerCase()==="mayaflamenco89@gmail.com"){setAllowed(true);load();}}).catch(()=>{});return()=>{alive=false};},[]);
  if(!allowed)return null;
- const order=data?.orders?.find(o=>o.id===selected),configured=data?.config?.templateName===template&&data?.config?.trigger===trigger&&human;
- async function configure(){setBusy(true);setError("");try{const r=await call("configure",{templateName:template,trigger,mode:human?"manual":""});writeLocal({...readLocal(),config:r.config});setData(prev=>({...prev,config:r.config}));setConfirm(false);}catch{setError("No se pudo guardar la configuración. Comprobá la plantilla.");}finally{setBusy(false);}}
+ const order=data?.orders?.find(o=>o.id===selected),configured=!!(template&&trigger&&data?.config?.templateName===template&&data?.config?.trigger===trigger&&data?.config?.mode==="manual");
+ async function configure(){setBusy(true);setError("");try{const r=await call("configure",{templateName:template,trigger,mode:"manual"});writeLocal({...readLocal(),config:r.config});setData(prev=>({...prev,config:r.config}));setConfirm(false);}catch{setError("No se pudo guardar la configuración. Comprobá la plantilla.");}finally{setBusy(false);}}
  async function send(){if(!confirm||!configured||!order||data?.attempt)return;setBusy(true);setError("");try{
   if(!navigator.locks)throw new Error("No hay protección contra envíos simultáneos.");
   await navigator.locks.request(storageKey,{ifAvailable:true},async lock=>{
@@ -28,22 +28,44 @@ export default function MetaOwnerTest(){
    catch{const unknown={...attempt,state:"unknown"};writeLocal({...local,attempt:unknown});setData(prev=>({...prev,attempt:unknown}));throw new Error("Resultado incierto. No repetir.");}
   });
  }catch{setError("Operación bloqueada o resultado incierto. No repitas el envío.");setConfirm(false);}finally{setBusy(false);}}
- return <section className="border border-primary/25 rounded-xl p-4 sm:p-5 space-y-4 bg-card" aria-label="Configuración de mensajes WhatsApp">
- <div className="flex flex-wrap gap-2 items-center"><ShieldCheck className="w-5 h-5 text-primary"/><h3 className="font-semibold text-lg">Plantillas y órdenes · WhatsApp</h3><Badge variant="secondary">Entorno de prueba</Badge></div>
- <p className="text-sm text-muted-foreground">Configurá una confirmación desde una orden ficticia. La entrega es real por Meta Cloud API, únicamente al celular terminado en 0396. No se modifica ningún cliente ni trabajo real. La regla y el comprobante de esta demo se guardan en este navegador.</p>
- <div className="flex flex-wrap gap-2 items-center"><Badge variant={data?.meta?.ready?"default":"outline"}>{data?.meta?.ready?"Plantilla aprobada por Meta":"Sin verificar"}</Badge><Button variant="outline" size="sm" onClick={load} disabled={busy}><RefreshCw className="w-4 h-4 mr-2"/>Comprobar conexión de prueba</Button></div>
- {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
- {!data&&busy&&<p className="text-sm">Consultando Meta y registros de demostración…</p>}
- {data&&<><div className="grid sm:grid-cols-2 gap-3 border rounded-lg p-3">
- <div className="space-y-1"><label className="text-sm font-medium" htmlFor="demo-trigger">Evento de la orden</label><select id="demo-trigger" className="w-full border rounded-md p-2 text-sm bg-background" value={trigger} onChange={e=>{setTrigger(e.target.value);setConfirm(false);}}><option value="">Seleccioná el evento</option><option value="visit_scheduled">Visita agendada</option></select></div>
- <div className="space-y-1"><label htmlFor="demo-template" className="text-sm font-medium">Plantilla de Meta</label><select id="demo-template" className="w-full border rounded-md p-2 text-sm bg-background" value={template} onChange={e=>{setTemplate(e.target.value);setConfirm(false);}}><option value="">Seleccioná la plantilla</option><option value={data.template.name}>Confirmación de visita · Español</option></select></div>
- <div className="sm:col-span-2 text-xs text-muted-foreground">Variables: 1 = nombre · 2 = orden · 3 = fecha · 4 = hora</div>
- <label className="sm:col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={human} onChange={e=>{setHuman(e.target.checked);setConfirm(false);}}/>Requerir revisión y aprobación humana antes del envío</label>
- <div className="sm:col-span-2 flex flex-wrap gap-2 items-center"><Button size="sm" disabled={busy||!data.meta.ready||!trigger||!template||!human} onClick={configure}>Guardar configuración</Button>{configured&&<Badge>Configuración guardada en este navegador</Badge>}</div></div>
- <div className="space-y-2"><label className="flex items-center gap-2 text-sm font-semibold" htmlFor="demo-order"><ClipboardList className="w-4 h-4"/>Seleccionar orden de demostración</label>
- <select id="demo-order" value={selected} className="w-full rounded-md border p-2 bg-background text-sm" onChange={e=>{setSelected(e.target.value);setConfirm(false);}}><option value="">Seleccioná un trabajo agendado</option>{data.orders.map(o=><option key={o.id} value={o.id}>{o.id} · {o.customer} · {o.service}</option>)}</select></div>
- {order&&<MetaDemoOrderPreview order={order} confirm={confirm} setConfirm={setConfirm} disabled={!configured||!data.meta.ready||!!data.attempt||busy}/>}
- <Button className="gap-2 w-full sm:w-auto" disabled={!order||!configured||!data.meta.ready||!confirm||busy||!!data.attempt||!!error||!navigator.locks} onClick={send}>{busy?<Loader2 className="w-4 h-4 animate-spin"/>:<Send className="w-4 h-4"/>}Confirmar y enviar a mi número de prueba</Button>
- {data.attempt&&<div role="status" className="rounded-md border bg-muted p-3 text-sm"><strong>{messageFor[data.attempt.state]||"Estado pendiente"}</strong><p>Orden {data.attempt.orderId} · {data.attempt.finishedAt?new Date(data.attempt.finishedAt).toLocaleString("es-SV"):"Pendiente"}</p>{data.attempt.providerId&&<p className="break-all text-xs">Referencia Meta: {data.attempt.providerId}</p>}{data.attempt.code&&<p>Código de Meta: {data.attempt.code}</p>}</div>}</>}
+ return <section className="space-y-5" aria-label="Seguimiento de servicios por WhatsApp">
+ <div className="flex flex-wrap items-center justify-between gap-3">
+  <div><Badge variant="outline" className="mb-2">Entorno de prueba · Datos ficticios</Badge><h2 className="text-2xl font-bold tracking-tight">Seguimiento de servicios</h2><p className="text-sm text-muted-foreground mt-1">Del acuerdo con el cliente al cierre administrativo del trabajo.</p></div>
+  <div className="flex flex-wrap gap-2 items-center"><Badge variant={data?.meta?.ready?"default":"outline"}>{data?.meta?.ready?"Meta · Plantilla aprobada":"Meta · Sin verificar"}</Badge><Button variant="outline" size="sm" onClick={load} disabled={busy}><RefreshCw className="w-4 h-4 mr-2"/>Verificar conexión</Button></div>
+ </div>
+ <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label="Etapas previstas del servicio">
+ {[
+ ["01","Cotización","Mario acuerda el servicio","prev"],
+ ["02","Orden registrada","Datos del acuerdo","prev"],
+ ["03","Confirmación","Prueba disponible","current"],
+ ["04","Trabajo terminado","Por integrar","future"],
+ ["05","Cobro y factura","Por integrar","future"],
+ ["06","Reseña","Por integrar","future"]
+ ].map(([n,title,detail,state])=><div key={n} className={state==="current"?"rounded-lg border-2 border-primary bg-primary/5 p-3":"rounded-lg border bg-muted/30 p-3"}><span className="text-xs text-muted-foreground font-semibold">{n}</span><p className="font-semibold text-sm mt-1">{title}</p><p className="text-xs text-muted-foreground mt-1">{detail}</p></div>)}
+ </div>
+ <p className="text-xs text-muted-foreground">Esta demostración usa órdenes de ejemplo ya registradas y muestra la confirmación real por WhatsApp Cloud API. Las etapas restantes ilustran el proceso previsto; no ejecutan acciones automáticas.</p>
+ {error&&<p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+ {!data&&busy&&<p className="text-sm">Consultando Meta y órdenes de ejemplo…</p>}
+ {data&&<>
+ <div className="rounded-xl border bg-card p-4 space-y-3">
+  <div className="flex flex-wrap justify-between items-center gap-2"><div><h3 className="font-semibold">1. Configurar la regla de confirmación</h3><p className="text-sm text-muted-foreground">Cuando la visita se agenda, usar esta plantilla para preparar el mensaje.</p></div>{configured&&<Badge>Regla guardada</Badge>}</div>
+  <div className="grid sm:grid-cols-2 gap-3">
+   <div className="space-y-1"><label className="text-sm font-medium" htmlFor="demo-trigger">Cuándo preparar el mensaje</label><select id="demo-trigger" className="w-full border rounded-md p-2 text-sm bg-background" value={trigger} onChange={e=>{setTrigger(e.target.value);setConfirm(false);}}><option value="">Elegí la etapa</option><option value="visit_scheduled">Al agendar el servicio</option></select></div>
+   <div className="space-y-1"><label htmlFor="demo-template" className="text-sm font-medium">Mensaje al cliente</label><select id="demo-template" className="w-full border rounded-md p-2 text-sm bg-background" value={template} onChange={e=>{setTemplate(e.target.value);setConfirm(false);}}><option value="">Elegí una plantilla</option><option value={data.template.name}>Confirmación de visita · Español</option></select></div>
+  </div>
+  {template&&<div className="bg-muted/50 rounded-lg p-3 text-sm"><p className="font-medium">Plantilla de Meta</p><p className="text-muted-foreground mt-1">{data.template.body.replace("{{1}}","[Nombre]").replace("{{2}}","[Orden]").replace("{{3}}","[Fecha]").replace("{{4}}","[Hora]")}</p></div>}
+  <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground flex items-center gap-1"><ShieldCheck className="w-4 h-4"/>En esta prueba, solo se envía con autorización manual.</p><Button size="sm" disabled={busy||!data.meta.ready||!trigger||!template} onClick={configure}>Guardar regla</Button></div>
+  <p className="text-xs text-muted-foreground">La regla de prueba se guarda en este navegador.</p>
+ </div>
+ <div className="rounded-xl border bg-card p-4 space-y-4">
+  <div><h3 className="font-semibold">2. Confirmar una orden de servicio</h3><p className="text-sm text-muted-foreground">Seleccioná el trabajo acordado. Los datos de la orden completan la plantilla.</p></div>
+  <div className="space-y-2"><label className="flex items-center gap-2 text-sm font-medium" htmlFor="demo-order"><ClipboardList className="w-4 h-4"/>Orden agendada (ejemplo)</label>
+  <select id="demo-order" value={selected} className="w-full rounded-md border p-2 bg-background text-sm" onChange={e=>{setSelected(e.target.value);setConfirm(false);}}><option value="">Elegí una orden para confirmar</option>{data.orders.map(o=><option key={o.id} value={o.id}>{o.id} · {o.customer} · {o.service}</option>)}</select></div>
+  {order&&<MetaDemoOrderPreview order={order} confirm={confirm} setConfirm={setConfirm} disabled={!configured||!data.meta.ready||!!data.attempt||busy}/>}
+  <div className="flex flex-wrap justify-between gap-3 items-center border-t pt-3"><p className="text-xs text-muted-foreground">{data.attempt?"Ya existe un intento en este navegador.":!data.meta.ready?"Primero verificá la conexión de prueba.":!configured?"Primero guardá la regla de confirmación.":!order?"Elegí una orden agendada.":!confirm?"Revisá el mensaje y autorizá el único envío.":"Listo para enviar al celular de prueba."}</p>
+  <Button className="gap-2 w-full sm:w-auto" disabled={!order||!configured||!data.meta.ready||!confirm||busy||!!data.attempt||!!error||!navigator.locks} onClick={send}>{busy?<Loader2 className="w-4 h-4 animate-spin"/>:<Send className="w-4 h-4"/>}Enviar confirmación de prueba</Button></div>
+  {data.attempt&&<div role="status" className="rounded-lg border bg-muted p-3 text-sm"><strong>{messageFor[data.attempt.state]||"Estado pendiente"}</strong><p>Orden {data.attempt.orderId} · {data.attempt.finishedAt?new Date(data.attempt.finishedAt).toLocaleString("es-SV"):"Pendiente"}</p>{data.attempt.providerId&&<p className="break-all text-xs">Referencia Meta: {data.attempt.providerId}</p>}{data.attempt.code&&<p>Código de Meta: {data.attempt.code}</p>}</div>}
+ </div>
+ </>}
  </section>;
 }
