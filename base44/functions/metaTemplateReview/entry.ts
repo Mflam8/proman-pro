@@ -29,21 +29,18 @@ export default async function(req){
  phase="secret";
  const token=secrets.get("META_TEST_WHATSAPP_TOKEN");
  if(!token)return reply({error:"Test credential unavailable"},503);
- phase="actor_handle";
- const room=b.asServiceRole.actors.MetaTemplateReviewLock("review-20261229-v1");
  phase="meta_lookup";
  const meta=await validateMeta(token).catch(()=>({ready:false,reason:"network"}));
- phase="actor_state";
- if(action==="load"){const state=await room.state({});return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta,...state,recipientSuffix:"0396"});}
+ if(action==="load")return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta,recipientSuffix:"0396"});
  if(!meta.ready)return reply({error:"Meta test template or number unavailable",meta},409);
  if(action==="configure"){
   if(!validConfig(input))return reply({error:"Invalid mapping"},400);
-  return reply(await room.configure({templateName:TEMPLATE.name,trigger:TEMPLATE.trigger,mode:TEMPLATE.mode}));
+  return reply({config:{templateName:TEMPLATE.name,trigger:TEMPLATE.trigger,mode:TEMPLATE.mode,savedAt:new Date().toISOString()}});
  }
  const order=ORDERS.find(o=>o.id===input.orderId && o.status==="Agendada");
- if(!order||input.confirm!=="SEND_ONE_TEMPLATE_DEMO"||input.preview!==preview(order))return reply({error:"Review and confirm exact demo preview"},400);
- const claim=await room.claim({orderId:order.id,preview:preview(order)});
- if(!claim.claimed)return reply({state:claim.attempt?.state??"not_configured",attempt:claim.attempt,duplicate:true},409);
+ if(!order||!validConfig(input.config)||input.confirm!=="SEND_ONE_TEMPLATE_DEMO"||input.preview!==preview(order))return reply({error:"Review and confirm exact demo preview"},400);
+ phase="send";
+ const createdAt=new Date().toISOString();
  let result;
  try{
   const res=await fetch(GRAPH+PHONE_ID+"/messages",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},redirect:"error",signal:AbortSignal.timeout(12000),
@@ -51,7 +48,6 @@ export default async function(req){
   const d=await res.json().catch(()=>null),id=d?.messages?.[0]?.id;
   result=res.ok&&typeof id==="string"?{state:"accepted",providerId:id}:d?.error?{state:"rejected",code:d.error.code}:{state:"unknown"};
  }catch{result={state:"unknown"};}
- const saved=await room.finish({orderId:order.id,...result});
- return reply({state:result.state,attempt:saved.attempt,recipientSuffix:"0396"});
+ return reply({state:result.state,attempt:{...result,orderId:order.id,preview:preview(order),createdAt,finishedAt:new Date().toISOString()},recipientSuffix:"0396"});
  }catch(e){console.warn("meta_demo_phase",phase,String(e?.name??"error"),Number(e?.status)||null,String(e?.message??"").replace(/EAA[A-Za-z0-9_-]{15,}/g,"[redacted]").slice(0,240));return reply({error:"No se pudo confirmar la operación. No repita el envío sin consultar el estado.",phase},503);}
 }
