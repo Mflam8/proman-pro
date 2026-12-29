@@ -1,0 +1,7 @@
+import React from "react";
+export default function MetaDemoOrderPreview({order,confirm,setConfirm,disabled}){
+ return <div className="grid md:grid-cols-2 gap-3">
+ <div className="rounded-lg border p-3 space-y-2 text-sm"><h4 className="font-semibold">Datos de la orden (ficticios)</h4>
+ <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1"><dt className="text-muted-foreground">Cliente</dt><dd>{order.customer}</dd><dt className="text-muted-foreground">Orden</dt><dd>{order.id}</dd><dt className="text-muted-foreground">Servicio</dt><dd>{order.service}</dd><dt className="text-muted-foreground">Estado</dt><dd>{order.status}</dd><dt className="text-muted-foreground">Fecha</dt><dd>{order.date}</dd><dt className="text-muted-foreground">Hora</dt><dd>{order.time}</dd></dl>
+ </div><div className="rounded-lg border p-3 space-y-3"><h4 className="font-semibold text-sm">Vista previa del mensaje</h4><div className="rounded-lg bg-muted p-3 text-sm leading-relaxed">{order.preview}</div><label className="flex gap-2 items-start text-sm"><input type="checkbox" disabled={disabled} className="mt-1" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>Verifiqué la información. Autorizo este único envío a mi celular de prueba (0396).</label></div></div>;
+}
