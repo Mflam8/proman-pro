@@ -15,7 +15,7 @@ async function validateMeta(token){
  const t=template.data;
  const body=t.components?.find(c=>c.type==="BODY")?.text;
  const ready=t.name===TEMPLATE.name && t.language===TEMPLATE.language && t.status==="APPROVED" && body===TEMPLATE.body && phones.data.data?.some(p=>String(p.id)===PHONE_ID);
- return {ready:!!ready,status:t.status??"UNKNOWN",reason:ready?null:"template_or_phone_mismatch"};
+ return {ready:!!ready,status:t.status??"UNKNOWN",reason:ready?null:"template_or_phone_mismatch",checks:{name:t.name===TEMPLATE.name,language:t.language===TEMPLATE.language,body:body===TEMPLATE.body,phone:!!phones.data.data?.some(p=>String(p.id)===PHONE_ID)}};
 }
 export default async function(req){
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
@@ -31,6 +31,7 @@ export default async function(req){
  if(!token)return reply({error:"Test credential unavailable"},503);
  phase="meta_lookup";
  const meta=await validateMeta(token).catch(()=>({ready:false,reason:"network"}));
+ console.info("meta_demo_status", JSON.stringify(meta));
  if(action==="load")return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta,recipientSuffix:"0396"});
  if(!meta.ready)return reply({error:"Meta test template or number unavailable",meta},409);
  if(action==="configure"){
