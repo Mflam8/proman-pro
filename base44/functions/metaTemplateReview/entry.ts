@@ -2,7 +2,7 @@ import { secrets } from "base44:runtime";
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.74";
 import { ORDERS,TEMPLATE,parameters,preview,validConfig } from "../../shared/metaTemplateDemo.ts";
 const PHONE_ID="872867349240088", WABA_ID="774837762225805", RECIPIENT="50372000396";
-const GRAPH="https://graph.facebook.com/v27.0/";
+const GRAPH="https://graph.facebook.com/v24.0/";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"cache-control":"no-store"}});
 async function getGraph(path,token){
  const res=await fetch(GRAPH+path,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(10000)});
@@ -30,7 +30,7 @@ export default async function(req){
  const token=secrets.get("META_TEST_WHATSAPP_TOKEN");
  if(!token)return reply({error:"Test credential unavailable"},503);
  phase="meta_lookup";
- const meta=await validateMeta(token).catch(()=>({ready:false,reason:"network"}));
+ const meta=await validateMeta(token).catch(e=>({ready:false,reason:"network",detail:String(e?.name??"error")+": "+String(e?.message??"").replace(/EAA[A-Za-z0-9_-]{15,}/g,"[redacted]").slice(0,160)}));
  console.info("meta_demo_status", JSON.stringify(meta));
  if(action==="load")return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta,recipientSuffix:"0396"});
  if(!meta.ready)return reply({error:"Meta test template or number unavailable",meta},409);
