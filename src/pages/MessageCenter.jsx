@@ -57,7 +57,7 @@ export default function MessageCenter() {
   const [rawContent, setRawContent] = useState("");
 
   // Mensajes (BitacoraWhatsApp)
-  const { data: messages = [], isLoading: loadingMsgs, isError: messagesError, refetch } = useQuery({
+  const { data: messages = [], isLoading: loadingMsgs, refetch } = useQuery({
     queryKey: ['messageCenter','messages'],
     queryFn: async () => {
       // Traer los más recientes primero
@@ -187,7 +187,7 @@ export default function MessageCenter() {
             <TabsTrigger value="simulator">Simulador</TabsTrigger>
           </TabsList>
           <TabsContent value="followup" className="mt-4"><MetaConnectionCheck /></TabsContent>
-          <TabsContent value="conversations" className="mt-4"><ConversationInbox messages={messages} loading={loadingMsgs} error={messagesError}/></TabsContent>
+          <TabsContent value="conversations" className="mt-4"><ConversationInbox /></TabsContent>
 
           <TabsContent value="messages" className="mt-4">
             <Card>
