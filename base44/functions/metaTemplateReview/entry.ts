@@ -32,7 +32,21 @@ export default async function(req){
  phase="meta_lookup";
  const meta=await validateMeta(token).catch(e=>({ready:false,reason:"network",detail:String(e?.name??"error")+": "+String(e?.message??"").replace(/EAA[A-Za-z0-9_-]{15,}/g,"[redacted]").slice(0,160)}));
  console.info("meta_demo_status", JSON.stringify(meta));
- if(action==="load")return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta,recipientSuffix:"0396"});
+ if(action==="load"){
+   // Read-only diagnostic of the exact test credential, never disclose token or raw response.
+   const diagnostic=await Promise.allSettled([
+    getGraph("debug_token?input_token="+encodeURIComponent(token),token),
+    getGraph(PHONE_ID+"?fields=health_status",token)
+   ]);
+   const dbg=diagnostic[0].status==="fulfilled"?diagnostic[0].value:null;
+   const health=diagnostic[1].status==="fulfilled"?diagnostic[1].value:null;
+   const tok=dbg?.ok?dbg.data?.data:null;
+   const perms=Array.isArray(tok?.scopes)?tok.scopes:null;
+   const targets=Array.isArray(tok?.granular_scopes)?tok.granular_scopes.find(s=>s.scope==="whatsapp_business_messaging")?.target_ids:null;
+   const sendAccess={debugAvailable:!!tok,valid:tok?.is_valid??null,correctApp:tok?.app_id?String(tok.app_id)==="2466751310385923":null,messagingPermission:perms?perms.includes("whatsapp_business_messaging"):null,managementPermission:perms?perms.includes("whatsapp_business_management"):null,testTarget:Array.isArray(targets)?targets.some(id=>String(id)===WABA_ID||String(id)===PHONE_ID):null,healthStatus:health?.ok?health.data?.health_status?.can_send_message??null:null,healthCode:health?.ok?null:health?.code??null,debugCode:dbg?.ok?null:dbg?.code??null};
+   console.info("meta_demo_send_access",JSON.stringify(sendAccess));
+   return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta:{...meta,sendAccess},recipientSuffix:"0396"});
+ }
  if(!meta.ready)return reply({error:"Meta test template or number unavailable",meta},409);
  if(action==="configure"){
   if(!validConfig(input))return reply({error:"Invalid mapping"},400);
