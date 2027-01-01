@@ -44,8 +44,12 @@ export default async function(req){
    const perms=Array.isArray(tok?.scopes)?tok.scopes:null;
    const targets=Array.isArray(tok?.granular_scopes)?tok.granular_scopes.find(s=>s.scope==="whatsapp_business_messaging")?.target_ids:null;
    const sendAccess={debugAvailable:!!tok,valid:tok?.is_valid??null,correctApp:tok?.app_id?String(tok.app_id)==="2466751310385923":null,messagingPermission:perms?perms.includes("whatsapp_business_messaging"):null,managementPermission:perms?perms.includes("whatsapp_business_management"):null,testTarget:Array.isArray(targets)?targets.some(id=>String(id)===WABA_ID||String(id)===PHONE_ID):null,healthStatus:health?.ok?health.data?.health_status?.can_send_message??null:null,healthCode:health?.ok?null:health?.code??null,debugCode:dbg?.ok?null:dbg?.code??null};
-   console.info("meta_demo_send_access",JSON.stringify(sendAccess));
-   return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta:{...meta,sendAccess},recipientSuffix:"0396"});
+   const knownTypes=["PHONE_NUMBER","WABA","BUSINESS","APP","MESSAGE_TEMPLATE"];
+   const statusNames=["AVAILABLE","LIMITED","BLOCKED"];
+   const cleanText=(v)=>String(v??"").replace(/EAA[A-Za-z0-9_-]{15,}/g,"[redacted]").replace(/https?:\/\/\S+/g,"[enlace]").slice(0,350);
+   const blockedEntities=(Array.isArray(health?.data?.health_status?.entities)?health.data.health_status.entities:[]).filter(e=>knownTypes.includes(e.entity_type)&&statusNames.includes(e.can_send_message)).map(e=>({type:e.entity_type,status:e.can_send_message,errors:(Array.isArray(e.errors)?e.errors:[]).slice(0,5).map(x=>({code:Number(x.error_code)||null,description:cleanText(x.error_description),solution:cleanText(x.possible_solution)}))}));
+   console.info("meta_demo_send_access",JSON.stringify({...sendAccess,entities:blockedEntities.map(e=>({type:e.type,status:e.status,errorCodes:e.errors.map(x=>x.code)}))}));
+   return reply({orders:ORDERS.map(o=>({...o,preview:preview(o)})),template:TEMPLATE,meta:{...meta,sendAccess:{...sendAccess,entities:blockedEntities}},recipientSuffix:"0396"});
  }
  if(!meta.ready)return reply({error:"Meta test template or number unavailable",meta},409);
  if(action==="configure"){
@@ -54,6 +58,10 @@ export default async function(req){
  }
  const order=ORDERS.find(o=>o.id===input.orderId && o.status==="Agendada");
  if(!order||!validConfig(input.config)||input.confirm!=="SEND_ONE_TEMPLATE_DEMO"||input.preview!==preview(order))return reply({error:"Review and confirm exact demo preview"},400);
+ phase="health_preflight";
+ const preflight=await getGraph(PHONE_ID+"?fields=health_status",token).catch(()=>null);
+ const healthStatus=preflight?.ok?preflight.data?.health_status?.can_send_message:null;
+ if(healthStatus!=="AVAILABLE"&&healthStatus!=="LIMITED")return reply({state:"blocked",attempt:{state:"blocked",code:null,orderId:order.id,preview:preview(order),createdAt:new Date().toISOString(),finishedAt:new Date().toISOString()},recipientSuffix:"0396"});
  phase="send";
  const createdAt=new Date().toISOString();
  let result;
