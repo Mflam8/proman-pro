@@ -8,7 +8,7 @@ const call=async (action,payload={})=>(await base44.functions.invoke("metaTempla
 const storageKey="proman_meta_review_20261229_v1";
 const readLocal=()=>JSON.parse(localStorage.getItem(storageKey)||"{}");
 const writeLocal=(state)=>localStorage.setItem(storageKey,JSON.stringify(state));
-const messageFor={accepted:"Meta aceptó el mensaje. Verificá la recepción en WhatsApp.",rejected:"Meta rechazó el envío. No volver a intentar automáticamente.",unknown:"Resultado incierto. No se repetirá el envío.",processing:"Envío en proceso o sin confirmación. No repetir."};
+const messageFor={blocked:"No se envió: Meta no confirmó disponibilidad de envío.",accepted:"Meta aceptó el mensaje. Verificá la recepción en WhatsApp.",rejected:"Meta rechazó el envío. No volver a intentar automáticamente.",unknown:"Resultado incierto. No se repetirá el envío.",processing:"Envío en proceso o sin confirmación. No repetir."};
 export default function MetaOwnerTest(){
  const [allowed,setAllowed]=useState(false),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[template,setTemplate]=useState(""),[trigger,setTrigger]=useState(""),[selected,setSelected]=useState(""),[confirm,setConfirm]=useState(false);
  const load=async()=>{setBusy(true);setError("");try{const d=await call("load"),local=readLocal();setData({...d,...local});setTemplate(local.config?.templateName||"");setTrigger(local.config?.trigger||"");}catch(e){setError("No se pudo consultar el entorno de prueba (HTTP "+(e?.response?.status||"sin respuesta")+"). No se envió nada.");}finally{setBusy(false);}};
@@ -50,6 +50,10 @@ export default function MetaOwnerTest(){
   <p>Permiso de mensajería: {data.meta.sendAccess.messagingPermission===true?"Otorgado":data.meta.sendAccess.messagingPermission===false?"No otorgado":"No confirmado"}</p>
   <p>Acceso a la cuenta de prueba: {data.meta.sendAccess.testTarget===true?"Confirmado":data.meta.sendAccess.testTarget===false?"No autorizado":"Sin confirmación específica"}</p>
   <p>Estado de envío reportado por Meta: {data.meta.sendAccess.healthStatus||"No confirmado"}</p>
+  {data.meta.sendAccess.entities?.filter(e=>e.status!=="AVAILABLE").map(e=><div key={e.type} className="border-l-2 border-destructive pl-2 mt-2">
+    <strong>{({PHONE_NUMBER:"Número de prueba",WABA:"Cuenta de WhatsApp",BUSINESS:"Empresa",APP:"Aplicación Meta",MESSAGE_TEMPLATE:"Plantilla"})[e.type]||e.type}: {e.status}</strong>
+    {e.errors.map((x,i)=><p key={i}>Código {x.code||"sin código"}: {x.description} {x.solution}</p>)}
+  </div>)}
   <p className="text-muted-foreground text-xs">Una plantilla aprobada no garantiza que Meta acepte el envío. Si Meta rechazó un intento, no lo repitas hasta resolver el permiso.</p>
  </div>}
  {error&&<p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
@@ -69,9 +73,9 @@ export default function MetaOwnerTest(){
   <div><h3 className="font-semibold">2. Confirmar una orden de servicio</h3><p className="text-sm text-muted-foreground">Seleccioná el trabajo acordado. Los datos de la orden completan la plantilla.</p></div>
   <div className="space-y-2"><label className="flex items-center gap-2 text-sm font-medium" htmlFor="demo-order"><ClipboardList className="w-4 h-4"/>Orden agendada (ejemplo)</label>
   <select id="demo-order" value={selected} className="w-full rounded-md border p-2 bg-background text-sm" onChange={e=>{setSelected(e.target.value);setConfirm(false);}}><option value="">Elegí una orden para confirmar</option>{data.orders.map(o=><option key={o.id} value={o.id}>{o.id} · {o.customer} · {o.service}</option>)}</select></div>
-  {order&&<MetaDemoOrderPreview order={order} confirm={confirm} setConfirm={setConfirm} disabled={!configured||!data.meta.ready||!!data.attempt||busy}/>}
+  {order&&<MetaDemoOrderPreview order={order} confirm={confirm} setConfirm={setConfirm} disabled={!configured||!data.meta.ready||data.meta.sendAccess?.healthStatus==="BLOCKED"||!!data.attempt||busy}/>}
   <div className="flex flex-wrap justify-between gap-3 items-center border-t pt-3"><p className="text-xs text-muted-foreground">{data.attempt?"Ya existe un intento en este navegador.":!data.meta.ready?"Primero verificá la conexión de prueba.":!configured?"Primero guardá la regla de confirmación.":!order?"Elegí una orden agendada.":!confirm?"Revisá el mensaje y autorizá el único envío.":"Listo para enviar al celular de prueba."}</p>
-  <Button className="gap-2 w-full sm:w-auto" disabled={!order||!configured||!data.meta.ready||!confirm||busy||!!data.attempt||!!error||!navigator.locks} onClick={send}>{busy?<Loader2 className="w-4 h-4 animate-spin"/>:<Send className="w-4 h-4"/>}Enviar confirmación de prueba</Button></div>
+  <Button className="gap-2 w-full sm:w-auto" disabled={!order||!configured||!data.meta.ready||data.meta.sendAccess?.healthStatus==="BLOCKED"||!confirm||busy||!!data.attempt||!!error||!navigator.locks} onClick={send}>{busy?<Loader2 className="w-4 h-4 animate-spin"/>:<Send className="w-4 h-4"/>}Enviar confirmación de prueba</Button></div>
   {data.attempt&&<div role="status" className="rounded-lg border bg-muted p-3 text-sm"><strong>{messageFor[data.attempt.state]||"Estado pendiente"}</strong><p>Orden {data.attempt.orderId} · {data.attempt.finishedAt?new Date(data.attempt.finishedAt).toLocaleString("es-SV"):"Pendiente"}</p>{data.attempt.providerId&&<p className="break-all text-xs">Referencia Meta: {data.attempt.providerId}</p>}{data.attempt.code&&<p>Código de Meta: {data.attempt.code}</p>}</div>}
  </div>
  </>}
