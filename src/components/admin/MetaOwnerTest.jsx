@@ -16,6 +16,17 @@ export default function MetaOwnerTest(){
  if(!allowed)return null;
  const order=data?.orders?.find(o=>o.id===selected),configured=!!(template&&trigger&&data?.config?.templateName===template&&data?.config?.trigger===trigger&&data?.config?.mode==="manual");
  async function configure(){setBusy(true);setError("");try{const r=await call("configure",{templateName:template,trigger,mode:"manual"});writeLocal({...readLocal(),config:r.config});setData(prev=>({...prev,config:r.config}));setConfirm(false);}catch{setError("No se pudo guardar la configuración. Comprobá la plantilla.");}finally{setBusy(false);}}
+ const canPrepareRetry=(attempt,meta)=>attempt?.state==="rejected"&&Number(attempt?.code)===131005&&meta?.ready&&meta?.sendAccess?.healthStatus==="AVAILABLE"&&meta?.sendAccess?.valid===true&&meta?.sendAccess?.messagingPermission===true&&meta?.sendAccess?.testTarget===true;
+ async function prepareRetry(){
+  if(!canPrepareRetry(data?.attempt,data?.meta)||!navigator.locks)return;
+  setBusy(true);setError("");setConfirm(false);
+  try{await navigator.locks.request(storageKey,{ifAvailable:true},async lock=>{
+   if(!lock)throw new Error("busy");
+   const local=readLocal();if(!canPrepareRetry(local.attempt,data.meta))throw new Error("not eligible");
+   const next={...local,attempt:null,attemptHistory:[...(Array.isArray(local.attemptHistory)?local.attemptHistory:[]),local.attempt]};
+   writeLocal(next);setData(prev=>({...prev,...next}));
+  });}catch{setError("No se pudo preparar la prueba. El intento anterior queda protegido.");}finally{setBusy(false);}
+ }
  async function send(){if(!confirm||!configured||!order||data?.attempt)return;setBusy(true);setError("");try{
   if(!navigator.locks)throw new Error("No hay protección contra envíos simultáneos.");
   await navigator.locks.request(storageKey,{ifAvailable:true},async lock=>{
@@ -76,7 +87,7 @@ export default function MetaOwnerTest(){
   {order&&<MetaDemoOrderPreview order={order} confirm={confirm} setConfirm={setConfirm} disabled={!configured||!data.meta.ready||data.meta.sendAccess?.healthStatus==="BLOCKED"||!!data.attempt||busy}/>}
   <div className="flex flex-wrap justify-between gap-3 items-center border-t pt-3"><p className="text-xs text-muted-foreground">{data.attempt?"Ya existe un intento en este navegador.":!data.meta.ready?"Primero verificá la conexión de prueba.":!configured?"Primero guardá la regla de confirmación.":!order?"Elegí una orden agendada.":!confirm?"Revisá el mensaje y autorizá el único envío.":"Listo para enviar al celular de prueba."}</p>
   <Button className="gap-2 w-full sm:w-auto" disabled={!order||!configured||!data.meta.ready||data.meta.sendAccess?.healthStatus==="BLOCKED"||!confirm||busy||!!data.attempt||!!error||!navigator.locks} onClick={send}>{busy?<Loader2 className="w-4 h-4 animate-spin"/>:<Send className="w-4 h-4"/>}Enviar confirmación de prueba</Button></div>
-  {data.attempt&&<div role="status" className="rounded-lg border bg-muted p-3 text-sm"><strong>{messageFor[data.attempt.state]||"Estado pendiente"}</strong><p>Orden {data.attempt.orderId} · {data.attempt.finishedAt?new Date(data.attempt.finishedAt).toLocaleString("es-SV"):"Pendiente"}</p>{data.attempt.providerId&&<p className="break-all text-xs">Referencia Meta: {data.attempt.providerId}</p>}{data.attempt.code&&<p>Código de Meta: {data.attempt.code}</p>}</div>}
+  {data.attempt&&<div role="status" className="rounded-lg border bg-muted p-3 text-sm"><strong>{messageFor[data.attempt.state]||"Estado pendiente"}</strong><p>Orden {data.attempt.orderId} · {data.attempt.finishedAt?new Date(data.attempt.finishedAt).toLocaleString("es-SV"):"Pendiente"}</p>{data.attempt.providerId&&<p className="break-all text-xs">Referencia Meta: {data.attempt.providerId}</p>}{data.attempt.code&&<p>Código de Meta: {data.attempt.code}</p>}{canPrepareRetry(data.attempt,data.meta)&&<Button variant="outline" size="sm" disabled={busy||!navigator.locks} onClick={prepareRetry}>Preparar nueva prueba (sin enviar)</Button>}</div>}{data.attemptHistory?.length>0&&<p className="text-xs text-muted-foreground">Intentos rechazados anteriores conservados: {data.attemptHistory.length}. La nueva prueba requiere autorización otra vez.</p>}
  </div>
  </>}
  </section>;
