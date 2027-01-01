@@ -44,6 +44,14 @@ export default function MetaOwnerTest(){
  ].map(([n,title,detail,state])=><div key={n} className={state==="current"?"rounded-lg border-2 border-primary bg-primary/5 p-3":"rounded-lg border bg-muted/30 p-3"}><span className="text-xs text-muted-foreground font-semibold">{n}</span><p className="font-semibold text-sm mt-1">{title}</p><p className="text-xs text-muted-foreground mt-1">{detail}</p></div>)}
  </div>
  <p className="text-xs text-muted-foreground">Esta demostración usa órdenes de ejemplo ya registradas y muestra la confirmación real por WhatsApp Cloud API. Las etapas restantes ilustran el proceso previsto; no ejecutan acciones automáticas.</p>
+ {data?.meta?.sendAccess&&<div role="status" className="rounded-lg border bg-muted/30 p-3 text-sm space-y-1">
+  <p className="font-medium">Permisos del número de prueba (consulta sin envío)</p>
+  <p>Plantilla: {data.meta.ready?"Aprobada y vinculada":"No verificada"}</p>
+  <p>Permiso de mensajería: {data.meta.sendAccess.messagingPermission===true?"Otorgado":data.meta.sendAccess.messagingPermission===false?"No otorgado":"No confirmado"}</p>
+  <p>Acceso a la cuenta de prueba: {data.meta.sendAccess.testTarget===true?"Confirmado":data.meta.sendAccess.testTarget===false?"No autorizado":"Sin confirmación específica"}</p>
+  <p>Estado de envío reportado por Meta: {data.meta.sendAccess.healthStatus||"No confirmado"}</p>
+  <p className="text-muted-foreground text-xs">Una plantilla aprobada no garantiza que Meta acepte el envío. Si Meta rechazó un intento, no lo repitas hasta resolver el permiso.</p>
+ </div>}
  {error&&<p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
  {!data&&busy&&<p className="text-sm">Consultando Meta y órdenes de ejemplo…</p>}
  {data&&<>
